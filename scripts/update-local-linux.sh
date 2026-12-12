@@ -115,8 +115,9 @@ ELECTRON_OVERRIDE_DIST_PATH="$bundle" \
 release="$root/releases/$candidate"
 stage=$(mktemp -d "$root/releases/.stage.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
-cp -a "$bundle/." "$stage/"
-printf '%s\n' "$candidate" > "$stage/.source-commit"
+mkdir "$stage/bundle"
+cp -a "$bundle/." "$stage/bundle/"
+printf '%s\n' "$candidate" > "$stage/bundle/.source-commit"
 
 if [[ $(git -C "$repo" branch --show-current) != "$branch" ||
   $(git -C "$repo" rev-parse HEAD) != "$base" ||
@@ -125,7 +126,7 @@ if [[ $(git -C "$repo" branch --show-current) != "$branch" ||
   exit 1
 fi
 if [[ ! -d "$release" ]]; then
-  mv -T "$stage" "$release"
+  mv -T "$stage/bundle" "$release"
 fi
 git -C "$repo" merge --ff-only "$candidate"
 ln -s "releases/$candidate" "$stage/current"
