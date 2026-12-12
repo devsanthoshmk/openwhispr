@@ -71,6 +71,29 @@ if cmp -s "$onnx/libonnxruntime.so.1" "$previous/libonnxruntime.so.1"; then
     [[ ! -f "$provider" ]] || cp "$provider" "$onnx/"
   done
 fi
+ffmpeg=node_modules/ffmpeg-static
+if [[ ! -x "$ffmpeg/ffmpeg" ]]; then
+  previous_bundle="$root/current/resources"
+  node - "$ffmpeg" "$previous_bundle" <<'JS'
+const fs = require("node:fs");
+const path = require("node:path");
+const asar = require("@electron/asar");
+const [target, resources] = process.argv.slice(2);
+const bundled = JSON.parse(
+  asar.extractFile(path.join(resources, "app.asar"), "node_modules/ffmpeg-static/package.json")
+);
+const installed = JSON.parse(fs.readFileSync(path.join(target, "package.json")));
+if (bundled.version !== installed.version) {
+  throw new Error("The packaged FFmpeg fallback has a different npm package version.");
+}
+const previous = path.join(resources, "app.asar.unpacked/node_modules/ffmpeg-static");
+for (const file of ["ffmpeg", "ffmpeg.LICENSE", "ffmpeg.README"]) {
+  const source = path.join(previous, file);
+  if (fs.existsSync(source)) fs.copyFileSync(source, path.join(target, file));
+}
+JS
+  test -x "$ffmpeg/ffmpeg"
+fi
 bun run prebuild:linux
 if [[ ! -x resources/bin/meeting-aec-helper-linux-x64 &&
   -x "$root/current/resources/bin/meeting-aec-helper-linux-x64" ]]; then
@@ -84,7 +107,8 @@ ELECTRON_RUN_AS_NODE=1 "$bundle/open-whispr-app" -e '
   const db = new (require(process.argv[1]))(":memory:");
   db.exec("CREATE VIRTUAL TABLE probe USING fts5(value)");
 ' "$bundle/resources/app.asar/node_modules/better-sqlite3"
-ELECTRON_OVERRIDE_DIST_PATH="$bundle"   bun run node --import tsx --test --test-force-exit \
+ELECTRON_OVERRIDE_DIST_PATH="$bundle" \
+  bun run node --import tsx --test --test-force-exit \
   test/helpers/linuxHotkeyMatrix.test.js test/helpers/linuxDbusService.test.js \
   test/helpers/audioManagerCleanupFallback.test.js test/helpers/assemblyAiDictation.test.js
 
