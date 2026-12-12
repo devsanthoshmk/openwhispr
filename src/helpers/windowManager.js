@@ -2099,7 +2099,10 @@ class WindowManager {
     this._onboardingActive = false;
     if (!this._floatingIconAutoHide) this.showDictationPanel({ reposition: true });
     this.requestCancelShortcutApproval();
-    this.agentWindow?.prewarm();
+    // Dictation does not use the Voice Assistant renderer.
+    if (process.env.OPENWHISPR_PREWARM_VOICE_ASSISTANT !== "0") {
+      this.agentWindow?.prewarm();
+    }
     return true;
   }
 
