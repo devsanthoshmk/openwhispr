@@ -7846,7 +7846,11 @@ class IPCHandlers {
     handleProviderTranscription(
       "proxy-assemblyai-transcription",
       serializeIpcError(
-        async (event, { audioBuffer, mimeType, durationSeconds, language, keyterms }, signal) => {
+        async (
+          event,
+          { audioBuffer, mimeType, durationSeconds, language, keyterms, transcriptionOnly },
+          signal
+        ) => {
           return await transcribeAssemblyAiDictation(event, {
             signal,
             audioBuffer,
@@ -7854,6 +7858,7 @@ class IPCHandlers {
             contentType: mimeType,
             language,
             keyterms,
+            transcriptionOnly: transcriptionOnly === true,
             apiKey: this.environmentManager.getAssemblyAIKey(),
           });
         }
@@ -20499,6 +20504,46 @@ class IPCHandlers {
 
     ipcMain.handle("get-translation-key", async () => {
       return this.environmentManager.getTranslationKey?.() || "";
+    });
+
+    ipcMain.handle("update-enhanced-dictation-hotkey", async (_event, hotkey) =>
+      runHotkeyExclusive(this.windowManager.hotkeyManager, async () => {
+        const hotkeyManager = this.windowManager.hotkeyManager;
+        const enhancedDictationCallback = this.windowManager._enhancedDictationHotkeyCallback;
+        if (!enhancedDictationCallback) {
+          return { success: false };
+        }
+
+        if (!hotkey) {
+          const removed = await hotkeyManager.unregisterSlot("enhancedDictation");
+          if (removed === false) return { success: false };
+          this.environmentManager.saveEnhancedDictationKey?.("");
+          this.windowManager.reconcileNativeKeyListeners();
+          this._notifyHotkeyChanged("");
+          return { success: true, message: "Enhanced dictation hotkey cleared" };
+        }
+
+        const result = await hotkeyManager.registerSlot(
+          "enhancedDictation",
+          hotkey,
+          enhancedDictationCallback,
+          {
+            atomic: true,
+          }
+        );
+        this.windowManager.reconcileNativeKeyListeners();
+        if (result.success) {
+          this.environmentManager.saveEnhancedDictationKey?.(hotkey);
+          this._notifyHotkeyChanged(hotkey);
+          return { success: true, message: `Enhanced dictation hotkey updated to: ${hotkey}` };
+        }
+
+        return { success: false, message: result.error };
+      })
+    );
+
+    ipcMain.handle("get-enhanced-dictation-key", async () => {
+      return this.environmentManager.getEnhancedDictationKey?.() || "";
     });
 
     // Provider-neutral availability over the shared calendar cache.

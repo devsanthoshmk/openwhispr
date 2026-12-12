@@ -2099,6 +2099,7 @@ declare global {
       onToggleDictation: (callback: () => void) => () => void;
       onToggleVoiceAgent?: (callback: () => void) => () => void;
       onToggleTranslation?: (callback: () => void) => () => void;
+      onToggleEnhancedDictation?: (callback: () => void) => () => void;
       onMeetingStartRefused?: (callback: (code: string) => void) => () => void;
       onMeetingRecordingSwitched?: (callback: (stoppedTitle: string) => void) => () => void;
       onStartDictation?: (callback: () => void) => () => void;
@@ -3322,6 +3323,7 @@ declare global {
         durationSeconds?: number | null;
         language?: string;
         keyterms?: string[];
+        transcriptionOnly?: boolean;
       }) => Promise<ProxyTranscriptionResult & { cleanedText?: string }>;
       getElevenlabsKey?: () => Promise<string | null>;
       saveElevenlabsKey?: (key: string) => Promise<SecretSaveResult>;
@@ -3931,7 +3933,11 @@ declare global {
       updateVoiceAgentHotkey?: (hotkey: string) => Promise<{ success: boolean; message?: string }>;
       getVoiceAgentKey?: () => Promise<string>;
       updateTranslationHotkey?: (hotkey: string) => Promise<{ success: boolean; message?: string }>;
+      updateEnhancedDictationHotkey?: (
+        hotkey: string
+      ) => Promise<{ success: boolean; message?: string }>;
       getTranslationKey?: () => Promise<string>;
+      getEnhancedDictationKey?: () => Promise<string>;
       createAgentConversation?: (
         title: string,
         noteId?: number | null,

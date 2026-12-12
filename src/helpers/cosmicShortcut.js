@@ -29,6 +29,7 @@ const SLOT_DESCRIPTIONS = Object.freeze({
   meeting: "OpenWhispr Meeting",
   voiceAgent: "OpenWhispr Voice Assistant",
   translation: "OpenWhispr Translation",
+  enhancedDictation: "OpenWhispr Enhanced Dictation",
 });
 
 function getCosmicCustomShortcutsPath(env = process.env) {

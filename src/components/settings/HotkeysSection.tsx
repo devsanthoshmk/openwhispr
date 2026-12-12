@@ -43,7 +43,9 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
     voiceAgentKey,
     setVoiceAgentKey,
     translationKey,
+    enhancedDictationKey,
     setTranslationKey,
+    setEnhancedDictationKey,
     activationMode,
     setActivationMode,
     meetingHotkeyLayoutMode,
@@ -57,7 +59,9 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
       voiceAgentKey: settings.voiceAgentKey,
       setVoiceAgentKey: settings.setVoiceAgentKey,
       translationKey: settings.translationKey,
+      enhancedDictationKey: settings.enhancedDictationKey,
       setTranslationKey: settings.setTranslationKey,
+      setEnhancedDictationKey: settings.setEnhancedDictationKey,
       activationMode: settings.activationMode,
       setActivationMode: settings.setActivationMode,
       meetingHotkeyLayoutMode: settings.meetingHotkeyLayoutMode,
@@ -114,6 +118,7 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
         "settingsPage.general.meetingHotkey.title": meetingKey,
         "settingsPage.general.voiceAgentHotkey.title": voiceAgentKey,
         "settingsPage.general.translationHotkey.title": translationKey,
+        "settingsPage.general.enhancedDictationHotkey.title": enhancedDictationKey,
       },
       t
     );
@@ -125,6 +130,7 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
         "settingsPage.general.hotkey.title": dictationKey,
         "settingsPage.general.voiceAgentHotkey.title": voiceAgentKey,
         "settingsPage.general.translationHotkey.title": translationKey,
+        "settingsPage.general.enhancedDictationHotkey.title": enhancedDictationKey,
       },
       t
     );
@@ -136,6 +142,7 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
         "settingsPage.general.hotkey.title": dictationKey,
         "settingsPage.general.meetingHotkey.title": meetingKey,
         "settingsPage.general.translationHotkey.title": translationKey,
+        "settingsPage.general.enhancedDictationHotkey.title": enhancedDictationKey,
       },
       t
     );
@@ -147,6 +154,19 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
         "settingsPage.general.hotkey.title": dictationKey,
         "settingsPage.general.meetingHotkey.title": meetingKey,
         "settingsPage.general.voiceAgentHotkey.title": voiceAgentKey,
+        "settingsPage.general.enhancedDictationHotkey.title": enhancedDictationKey,
+      },
+      t
+    );
+
+  const validateEnhancedDictationHotkey = (hotkey: string) =>
+    validateHotkeyForSlot(
+      hotkey,
+      {
+        "settingsPage.general.hotkey.title": dictationKey,
+        "settingsPage.general.meetingHotkey.title": meetingKey,
+        "settingsPage.general.voiceAgentHotkey.title": voiceAgentKey,
+        "settingsPage.general.translationHotkey.title": translationKey,
       },
       t
     );
@@ -286,6 +306,26 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
               )}
             </SettingsPanelRow>
           )}
+        </SettingsPanel>
+      </div>
+
+      <div>
+        <SectionHeader
+          title={t("settingsPage.general.enhancedDictationHotkey.title")}
+          description={t("settingsPage.general.enhancedDictationHotkey.description")}
+        />
+        <SettingsPanel>
+          <SettingsPanelRow>
+            <HotkeyListInput
+              ariaLabel={t("settingsPage.general.enhancedDictationHotkey.title")}
+              value={enhancedDictationKey}
+              onChange={(list) => commitAgentHotkey(setEnhancedDictationKey, list)}
+              onClear={() => commitAgentHotkey(setEnhancedDictationKey, "")}
+              validate={validateEnhancedDictationHotkey}
+              disabled={isAgentHotkeyCommitting}
+              maxHotkeys={isUsingNativeShortcut ? 1 : undefined}
+            />
+          </SettingsPanelRow>
         </SettingsPanel>
       </div>
 

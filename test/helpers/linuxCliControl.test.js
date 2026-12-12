@@ -52,6 +52,7 @@ test("parseLinuxControlArgv and dispatchLinuxControlAction cover all control fla
     cancelDictationExternal: () => actions.push("cancel-dictation"),
     sendToggleVoiceAgent: () => actions.push("toggle-voice-agent"),
     sendToggleTranslation: () => actions.push("toggle-translation"),
+    sendToggleEnhancedDictation: () => actions.push("toggle-enhanced-dictation"),
     startManualMeeting: (opts) => {
       actions.push(`meeting:${opts.activate}:${opts.startSource}`);
       return Promise.resolve();
@@ -65,6 +66,7 @@ test("parseLinuxControlArgv and dispatchLinuxControlAction cover all control fla
     "--cancel-dictation",
     "--toggle-voice-agent",
     "--toggle-translation",
+    "--toggle-enhanced-dictation",
     "--toggle-meeting",
   ]) {
     const parsed = parseLinuxControlArgv([flag]);
@@ -78,6 +80,7 @@ test("parseLinuxControlArgv and dispatchLinuxControlAction cover all control fla
     "cancel-dictation",
     "toggle-voice-agent",
     "toggle-translation",
+    "toggle-enhanced-dictation",
     "meeting:false:hotkey",
   ]);
   assert.equal(actions.includes("FOCUS_STOLEN"), false);

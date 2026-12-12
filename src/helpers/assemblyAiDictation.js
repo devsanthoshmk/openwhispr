@@ -6,6 +6,7 @@ const {
   redactProviderBody,
 } = require("./providerHttpErrors");
 
+const ASSEMBLYAI_SYNC_URL = "https://sync.assemblyai.com/v1/transcribe";
 const ASSEMBLYAI_DICTATION_URL = "https://dictation.assemblyai.com/v1/transcribe";
 
 // AssemblyAI asks clients to wait 90 s; the request has no deadline of its own.
@@ -15,7 +16,7 @@ const REQUEST_TIMEOUT_MS = 90_000;
 // the same request. `text` is the verbatim transcript and `llm_response` the
 // rewrite, which is null (with `llm_error`) when only the rewrite failed.
 async function transcribeWithAssemblyAiDictation(
-  { audioBuffer, contentType, language, keyterms, apiKey, signal },
+  { audioBuffer, contentType, language, keyterms, apiKey, signal, transcriptionOnly },
   fetchImpl
 ) {
   if (!apiKey?.trim()) {
@@ -45,14 +46,17 @@ async function transcribeWithAssemblyAiDictation(
   );
 
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const endpoint = transcriptionOnly ? ASSEMBLYAI_SYNC_URL : ASSEMBLYAI_DICTATION_URL;
+  const headers = { Authorization: apiKey };
+  if (transcriptionOnly) headers["X-AAI-Model"] = "universal-3-6-pro";
   let response;
   try {
     signal?.throwIfAborted();
-    response = await fetchImpl(ASSEMBLYAI_DICTATION_URL, {
+    response = await fetchImpl(endpoint, {
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       method: "POST",
       // The API key goes in raw, with no Bearer prefix.
-      headers: { Authorization: apiKey },
+      headers,
       body: formData,
     });
   } catch (error) {

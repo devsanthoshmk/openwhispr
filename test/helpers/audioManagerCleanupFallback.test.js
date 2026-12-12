@@ -6,7 +6,7 @@ test("cleanup failure details ride the raw result instead of notifying before pa
   globalThis.__cleanupFallbackImmediateNotifications = [];
   t.after(() => delete globalThis.__cleanupFallbackImmediateNotifications);
 
-  const { createManager } = await loadAudioManager(t, {
+  const { createManager, setSettings } = await loadAudioManager(t, {
     cachePrefix: "openwhispr-audio-cleanup-fallback-",
     settingsKey: "__audioCleanupFallbackSettings",
     settings: {
@@ -72,6 +72,7 @@ test("cleanup failure details ride the raw result instead of notifying before pa
       technicalDetails,
     }
   );
+  let cleanupCalls = 0;
   const manager = createManager({
     voiceAgentRequested: false,
     translationRequested: false,
@@ -80,6 +81,7 @@ test("cleanup failure details ride the raw result instead of notifying before pa
     pendingSelectionEdit: null,
     isReasoningAvailable: async () => true,
     processWithReasoningModel: async () => {
+      cleanupCalls += 1;
       throw failure;
     },
   });
@@ -99,6 +101,23 @@ test("cleanup failure details ride the raw result instead of notifying before pa
     },
   });
   assert.deepEqual(manager._takePendingResultExtras(), {});
+
+  manager.cleanupOverride = false;
+  assert.equal(
+    await manager.processTranscriptionCore("plain dictation", "local"),
+    "plain dictation"
+  );
+  assert.equal(cleanupCalls, 1);
+
+  const disabledSettings = { ...globalThis.__audioCleanupFallbackSettings, useCleanupModel: false };
+  setSettings(disabledSettings);
+  manager.cleanupOverride = true;
+  assert.equal(
+    await manager.processTranscriptionCore("enhanced dictation", "local"),
+    "enhanced dictation"
+  );
+  assert.equal(cleanupCalls, 2);
+  assert.equal(disabledSettings.useCleanupModel, false);
 });
 
 // The chain translates the raw transcript when cleanup fails, so the dropped cleanup

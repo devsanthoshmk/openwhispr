@@ -6,7 +6,7 @@ const LinuxDbusService = require("./linuxDbusService");
 const { ELECTRON_TO_XKB_KEY_MAP, SHIFTED_PUNCTUATION_TO_XKB_KEY_MAP } = require("./linuxKeysyms");
 
 const { REGISTRATION } = GnomeGlobalShortcutsPortal;
-const { DBUS_SERVICE_NAME, DBUS_OBJECT_PATH, DBUS_INTERFACE } = LinuxDbusService;
+const { buildToggleCommand } = LinuxDbusService;
 
 // Per-slot gsettings paths and display names
 const SLOT_CONFIG = {
@@ -25,6 +25,10 @@ const SLOT_CONFIG = {
   translation: {
     path: "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/openwhispr-translation/",
     name: "OpenWhispr Translation",
+  },
+  enhancedDictation: {
+    path: "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/openwhispr-enhanced-dictation/",
+    name: "OpenWhispr Enhanced Dictation",
   },
 };
 
@@ -102,6 +106,7 @@ class GnomeShortcutManager {
     this.meetingCallback = null;
     this.voiceAgentCallback = null;
     this.translationCallback = null;
+    this.enhancedDictationCallback = null;
     this.globalShortcutsPortal = new GnomeGlobalShortcutsPortal();
     // Escape is bound only while a recording runs, in its own portal session.
     this.cancelShortcutsPortal = new GnomeGlobalShortcutsPortal({
@@ -157,6 +162,12 @@ class GnomeShortcutManager {
     debugLogger.log("[GnomeShortcut] Translation callback registered");
   }
 
+  setEnhancedDictationCallback(callback) {
+    this.enhancedDictationCallback = callback;
+    this.dbusService?.setSlotCallback("enhancedDictation", callback);
+    debugLogger.log("[GnomeShortcut] Enhanced dictation callback registered");
+  }
+
   // Older builds persisted a gsettings keybinding for the removed chat-agent
   // slot; its dbus-send command targets a method this app no longer exports,
   // so the entry errors silently forever and squats its key. Prune it once.
@@ -201,6 +212,10 @@ class GnomeShortcutManager {
     }
     if (this.translationCallback) {
       this.dbusService.setSlotCallback("translation", this.translationCallback);
+    }
+
+    if (this.enhancedDictationCallback) {
+      this.dbusService.setSlotCallback("enhancedDictation", this.enhancedDictationCallback);
     }
 
     const ok = await this.dbusService.start();
@@ -371,14 +386,7 @@ class GnomeShortcutManager {
 
     const { path: keybindingPath, name: keybindingName } = getSlotConfig(slotName);
 
-    const SLOT_DBUS_METHOD = {
-      dictation: "Toggle",
-      meeting: "ToggleMeeting",
-      voiceAgent: "ToggleVoiceAgent",
-      translation: "ToggleTranslation",
-    };
-    const dbusMethod = SLOT_DBUS_METHOD[slotName] || "Toggle";
-    const command = `dbus-send --session --type=method_call --dest=${DBUS_SERVICE_NAME} ${DBUS_OBJECT_PATH} ${DBUS_INTERFACE}.${dbusMethod}`;
+    const command = buildToggleCommand(slotName);
 
     try {
       const existing = this.getExistingKeybindings();

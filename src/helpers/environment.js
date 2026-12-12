@@ -27,6 +27,7 @@ const PERSISTED_KEYS = [
   "DICTATION_KEY",
   "VOICE_AGENT_KEY",
   "TRANSLATION_KEY",
+  "ENHANCED_DICTATION_KEY",
   "MEETING_KEY",
   "ACTIVATION_MODE",
   "FLOATING_ICON_AUTO_HIDE",
@@ -486,6 +487,16 @@ class EnvironmentManager {
 
   saveTranslationKey(key) {
     const result = this._saveKey("TRANSLATION_KEY", key);
+    this.saveAllKeysToEnvFile().catch(() => {});
+    return result;
+  }
+
+  getEnhancedDictationKey() {
+    return this._getKey("ENHANCED_DICTATION_KEY");
+  }
+
+  saveEnhancedDictationKey(key) {
+    const result = this._saveKey("ENHANCED_DICTATION_KEY", key);
     this.saveAllKeysToEnvFile().catch(() => {});
     return result;
   }

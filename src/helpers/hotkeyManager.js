@@ -21,13 +21,19 @@ const FALLBACK_HOTKEYS = ["F8", "F9", "Control+Shift+Space"];
 const DEFAULT_HOTKEY = "Control+Super";
 
 // Dictation has a dedicated native path because it also supports push-to-talk.
-const LINUX_NATIVE_TAP_SLOTS = new Set(["meeting", "voiceAgent", "translation"]);
+const LINUX_NATIVE_TAP_SLOTS = new Set([
+  "meeting",
+  "voiceAgent",
+  "translation",
+  "enhancedDictation",
+]);
 
 // Settings titles that name each slot in a conflict message, as the renderer does.
 const SLOT_LABEL_KEYS = {
   dictation: "settingsPage.general.hotkey.title",
   voiceAgent: "settingsPage.general.voiceAgentHotkey.title",
   translation: "settingsPage.general.translationHotkey.title",
+  enhancedDictation: "settingsPage.general.enhancedDictationHotkey.title",
   meeting: "settingsPage.general.meetingHotkey.title",
 };
 
@@ -328,6 +334,8 @@ class HotkeyManager extends EventEmitter {
         this.gnomeManager.setVoiceAgentCallback(callback);
       } else if (slotName === "translation") {
         this.gnomeManager.setTranslationCallback(callback);
+      } else if (slotName === "enhancedDictation") {
+        this.gnomeManager.setEnhancedDictationCallback(callback);
       }
 
       const result = await this.gnomeManager.registerKeybinding(gnomeHotkey, slotName);
@@ -359,7 +367,16 @@ class HotkeyManager extends EventEmitter {
     // Temporary slots like "cancel" stay on globalShortcut to avoid stale
     // KGlobalAccel registrations after crash (Escape would stop working system-wide).
     if (this.useKDE && this.kdeManager && slotName !== "cancel") {
-      await this.unregisterSlot(slotName);
+      const conflict = this._findSlotConflict(slotName, hotkey);
+      if (conflict) return conflict;
+
+      const previousHotkey = this.getSlotHotkey(slotName);
+      if ((await this.unregisterSlot(slotName)) === false) {
+        return {
+          success: false,
+          error: i18nMain.t("hotkey.errors.registrationFailed", { hotkey }),
+        };
+      }
 
       const result = await this.kdeManager.registerKeybinding(
         hotkey,
@@ -368,6 +385,9 @@ class HotkeyManager extends EventEmitter {
         slotName === "dictation" && this.activationMode === "push"
       );
       if (result !== true) {
+        if (options?.atomic && previousHotkey) {
+          await this.registerSlot(slotName, previousHotkey, callback);
+        }
         const reason =
           KDE_FAILURE_REASONS[result]?.(hotkey) ||
           i18nMain.t("hotkey.errors.registrationFailed", { hotkey });

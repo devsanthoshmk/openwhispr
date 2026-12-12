@@ -315,9 +315,9 @@ export const useAudioRecording = (toast, options = {}) => {
   );
 
   const performStartRecording = useCallback(
-    async ({ voiceAgentRequested = false, translationRequested = false } = {}) => {
+    async ({ voiceAgentRequested = false, translationRequested = false, cleanupOverride } = {}) => {
       if (startLockRef.current) return false;
-      lastStartOptionsRef.current = { voiceAgentRequested, translationRequested };
+      lastStartOptionsRef.current = { voiceAgentRequested, translationRequested, cleanupOverride };
       startLockRef.current = true;
       stopRequestedDuringStartRef.current = false;
       pushForceStoppedRef.current = false;
@@ -395,6 +395,7 @@ export const useAudioRecording = (toast, options = {}) => {
         demoKindRef.current = getOnboardingDemoKind(voiceAgentRequested);
         audioManagerRef.current.setVoiceAgentRequested(voiceAgentRequested);
         audioManagerRef.current.setTranslationRequested(translationRequested);
+        audioManagerRef.current.cleanupOverride = cleanupOverride;
         if (voiceAgentRequested) {
           logger.info(
             "Voice agent recording start",
@@ -422,7 +423,7 @@ export const useAudioRecording = (toast, options = {}) => {
 
         // Tone & Style names the app being dictated into while the user speaks,
         // for cleanup and for a selection the assistant edits in place there.
-        if (getSettings().toneStyleEnabled && !translationRequested) {
+        if (getSettings().toneStyleEnabled && !translationRequested && cleanupOverride !== false) {
           audioManagerRef.current.beginToneStyleCapture();
         }
 
@@ -1537,10 +1538,7 @@ export const useAudioRecording = (toast, options = {}) => {
     };
     window.addEventListener("storage", onFourierPreferenceChange);
 
-    const handleToggle = async ({
-      voiceAgentRequested = false,
-      translationRequested = false,
-    } = {}) => {
+    const handleToggle = async (startOptions) => {
       if (!audioManagerRef.current) return;
       const currentState = audioManagerRef.current.getState();
 
@@ -1549,12 +1547,8 @@ export const useAudioRecording = (toast, options = {}) => {
       if (startLockRef.current || currentState.isRecording) {
         await performStopRecording();
       } else if (canStartDictation(currentState)) {
-        await performStartRecording({ voiceAgentRequested, translationRequested });
+        await performStartRecording(startOptions);
       }
-    };
-
-    const handleStart = async () => {
-      await performStartRecording();
     };
 
     const handleStop = async () => {
@@ -1562,12 +1556,17 @@ export const useAudioRecording = (toast, options = {}) => {
     };
 
     const disposeToggle = window.electronAPI.onToggleDictation(() => {
-      handleToggle();
+      handleToggle({ cleanupOverride: false });
       onToggle?.();
     });
 
     const disposeVoiceAgentToggle = window.electronAPI.onToggleVoiceAgent?.(() => {
       handleToggle({ voiceAgentRequested: true });
+      onToggle?.();
+    });
+
+    const disposeEnhancedDictationToggle = window.electronAPI.onToggleEnhancedDictation?.(() => {
+      handleToggle({ cleanupOverride: true });
       onToggle?.();
     });
 
@@ -1577,7 +1576,7 @@ export const useAudioRecording = (toast, options = {}) => {
     });
 
     const disposeStart = window.electronAPI.onStartDictation?.(() => {
-      handleStart();
+      performStartRecording({ cleanupOverride: false });
       onToggle?.();
     });
 
@@ -1648,6 +1647,7 @@ export const useAudioRecording = (toast, options = {}) => {
       disposeToggle?.();
       disposeVoiceAgentToggle?.();
       disposeTranslationToggle?.();
+      disposeEnhancedDictationToggle?.();
       disposeStart?.();
       disposePrepare?.();
       disposeCancelPreparation?.();

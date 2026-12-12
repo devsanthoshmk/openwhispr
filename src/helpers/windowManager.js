@@ -1165,6 +1165,10 @@ class WindowManager {
     this.agentWindow?.handleHotkey();
   }
 
+  sendToggleEnhancedDictation() {
+    this._sendDictationToggle("toggle-enhanced-dictation", "dictation");
+  }
+
   sendToggleTranslation() {
     this._sendDictationToggle("toggle-translation", "translation");
   }

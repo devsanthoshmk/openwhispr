@@ -46,6 +46,26 @@ test("posts the recording and its config with the raw key, and returns both text
   assert.deepEqual(result, { text: "um hello", cleanedText: "Hello." });
 });
 
+test("transcription-only requests use Sync and keep language and dictionary hints", async () => {
+  const { fetchImpl, calls } = makeFetch({ text: "um hello" });
+
+  const result = await transcribeWithAssemblyAiDictation(
+    {
+      audioBuffer: AUDIO,
+      language: "es",
+      keyterms: ["Piha"],
+      apiKey: "aai-key",
+      transcriptionOnly: true,
+    },
+    fetchImpl
+  );
+
+  assert.equal(calls[0].url, "https://sync.assemblyai.com/v1/transcribe");
+  assert.equal(calls[0].init.headers["X-AAI-Model"], "universal-3-6-pro");
+  assert.deepEqual(await sentConfig(calls), { language_codes: ["es"], keyterms_prompt: ["Piha"] });
+  assert.deepEqual(result, { text: "um hello", cleanedText: undefined });
+});
+
 test("a language outside the API's list is left out, since it answers 400 to one", async () => {
   const { fetchImpl, calls } = makeFetch({ text: "hi", llm_response: "Hi." });
 

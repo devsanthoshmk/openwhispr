@@ -771,6 +771,9 @@ function initializeCoreManagers() {
     });
     linuxDbus.setDefaultSlotCallback("voiceAgent", () => windowManager.sendToggleVoiceAgent());
     linuxDbus.setDefaultSlotCallback("translation", () => windowManager.sendToggleTranslation());
+    linuxDbus.setDefaultSlotCallback("enhancedDictation", () =>
+      windowManager.sendToggleEnhancedDictation()
+    );
     linuxDbus.setDefaultSlotCallback("meeting", () => {
       void windowManager.startManualMeeting({ activate: false, startSource: "hotkey" });
     });
@@ -1816,6 +1819,30 @@ async function startApp() {
     hotkeyManager.notifyRestoreFailures(savedTranslationKey, result);
   }
 
+  const isEnhancedDictationPress = createHotkeyRepeatGate();
+  const enhancedDictationHotkeyCallback = () => {
+    if (!isEnhancedDictationPress()) return;
+    windowManager.sendToggleEnhancedDictation();
+  };
+  windowManager._enhancedDictationHotkeyCallback = enhancedDictationHotkeyCallback;
+
+  const savedEnhancedDictationKey = environmentManager.getEnhancedDictationKey?.() || "";
+  if (savedEnhancedDictationKey) {
+    const result = await hotkeyManager.registerSlot(
+      "enhancedDictation",
+      savedEnhancedDictationKey,
+      enhancedDictationHotkeyCallback
+    );
+    if (!result.success) {
+      debugLogger.warn(
+        "Failed to restore enhanced dictation hotkey",
+        { hotkey: savedEnhancedDictationKey },
+        "hotkey"
+      );
+    }
+    hotkeyManager.notifyRestoreFailures(savedEnhancedDictationKey, result);
+  }
+
   // Set up meeting mode hotkey
   const isMeetingPress = createHotkeyRepeatGate();
   const meetingHotkeyCallback = () => {
@@ -2038,7 +2065,18 @@ async function startApp() {
       if (translationUsesGlobe) {
         windowManager.sendToggleTranslation();
       }
-      if (!voiceAgentUsesGlobe && !translationUsesGlobe && !dictationUsesGlobe) {
+      const enhancedUsesGlobe = hotkeyManager
+        .getSlotHotkeys("enhancedDictation")
+        .some(isGlobeLikeHotkey);
+      if (enhancedUsesGlobe) {
+        windowManager.sendToggleEnhancedDictation();
+      }
+      if (
+        !voiceAgentUsesGlobe &&
+        !translationUsesGlobe &&
+        !dictationUsesGlobe &&
+        !enhancedUsesGlobe
+      ) {
         debugLogger?.debug("[Globe] Ignored — hotkey is not GLOBE", { currentHotkey });
       }
     });
@@ -2120,6 +2158,9 @@ async function startApp() {
       if (hotkeyManager.slotHasHotkey("translation", modifier)) {
         windowManager.sendToggleTranslation();
       }
+      if (hotkeyManager.slotHasHotkey("enhancedDictation", modifier)) {
+        windowManager.sendToggleEnhancedDictation();
+      }
 
       if (!hotkeyManager.slotHasHotkey("dictation", modifier)) return;
       if (!isLiveWindow(windowManager.mainWindow)) return;
@@ -2186,7 +2227,7 @@ async function startApp() {
       }
     });
 
-    const MAC_NATIVE_HOTKEY_SLOTS = ["dictation", "voiceAgent", "translation"];
+    const MAC_NATIVE_HOTKEY_SLOTS = ["dictation", "voiceAgent", "translation", "enhancedDictation"];
     const syncMacNativeHotkeyConfiguration = () => {
       globeKeyManager.setConfiguration(
         hotkeyManager.getMacNativeListenerConfig(MAC_NATIVE_HOTKEY_SLOTS)
@@ -2209,6 +2250,9 @@ async function startApp() {
       }
       if (hotkeyManager.slotHasHotkey("translation", button)) {
         windowManager.sendToggleTranslation();
+      }
+      if (hotkeyManager.slotHasHotkey("enhancedDictation", button)) {
+        windowManager.sendToggleEnhancedDictation();
       }
 
       if (!hotkeyManager.slotHasHotkey("dictation", button)) return;
@@ -2361,6 +2405,8 @@ async function startApp() {
         windowManager.sendToggleVoiceAgent();
       } else if (hotkeyManager.slotHasHotkey("translation", key)) {
         windowManager.sendToggleTranslation();
+      } else if (hotkeyManager.slotHasHotkey("enhancedDictation", key)) {
+        windowManager.sendToggleEnhancedDictation();
       } else if (hotkeyManager.slotHasHotkey("meeting", key)) {
         windowManager.startManualMeeting({ activate: false, startSource: "hotkey" });
       } else if (hotkeyManager.slotHasHotkey("cancel", key)) {

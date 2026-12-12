@@ -168,7 +168,13 @@ test("Linux Wayland & X11 backend matrix: COSMIC, Sway/Niri with evdev vs XWayla
 
         const agentRes = await mgr.registerSlot("voiceAgent", "Alt+Space", () => {});
         assert.equal(agentRes.success, true);
-        assert.deepEqual(mgr.getNativeListenerKeys("tap"), ["Control+Super+Space", "Alt+Space"]);
+        const enhanced = await mgr.registerSlot("enhancedDictation", "Alt+Shift+Space", () => {});
+        assert.equal(enhanced.success, true);
+        assert.deepEqual(mgr.getNativeListenerKeys("tap"), [
+          "Control+Super+Space",
+          "Alt+Space",
+          "Alt+Shift+Space",
+        ]);
       } finally {
         restore();
       }
@@ -214,6 +220,9 @@ test("Linux Wayland & X11 backend matrix: COSMIC, Sway/Niri with evdev vs XWayla
       assert.equal(f8Res.success, true);
       assert.equal(registered.has("F8"), true);
       assert.equal(mgr.isWaylandXWaylandOnly("F8"), false);
+      const enhanced = await mgr.registerSlot("enhancedDictation", "F9", () => {});
+      assert.equal(enhanced.success, true);
+      assert.equal(registered.has("F9"), true);
     } finally {
       restore();
     }

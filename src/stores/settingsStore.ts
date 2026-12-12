@@ -1577,7 +1577,9 @@ export interface SettingsState
   setMeetingKey: (key: string) => void;
   setVoiceAgentKey: (key: string) => Promise<HotkeyRegistrationResult>;
   translationKey: string;
+  enhancedDictationKey: string;
   setTranslationKey: (key: string) => Promise<HotkeyRegistrationResult>;
+  setEnhancedDictationKey: (key: string) => Promise<HotkeyRegistrationResult>;
   setMeetingHotkeyLayoutMode: (mode: "side-panel" | "full-width") => void;
   setOnboardingUseCases: (useCases: string[]) => void;
   setOnboardingUseCaseNote: (note: string) => void;
@@ -1721,7 +1723,7 @@ function createNumberSetter(key: string) {
 // being persisted. Rolls back to the previous key if registration fails.
 // Resolves to false on failure so optimistic UIs (HotkeyListInput) can revert.
 function createRegisteredHotkeySetter(
-  key: "voiceAgentKey" | "translationKey",
+  key: "voiceAgentKey" | "translationKey" | "enhancedDictationKey",
   label: string,
   getRegisterFn: () => ((hotkey: string) => Promise<HotkeyRegistrationResult>) | undefined,
   fallbackSave?: (hotkey: string) => void
@@ -2045,6 +2047,7 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   meetingKey: readString("meetingKey", ""),
   voiceAgentKey: readString("voiceAgentKey", ""),
   translationKey: readString("translationKey", ""),
+  enhancedDictationKey: readString("enhancedDictationKey", ""),
   onboardingUseCases: readStringArray("onboardingUseCases", []),
   onboardingUseCaseNote: readString("onboardingUseCaseNote", ""),
   spokenLanguages: readStringArray("spokenLanguages", []),
@@ -2804,6 +2807,11 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
     "translationKey",
     "translation hotkey",
     () => window.electronAPI?.updateTranslationHotkey
+  ),
+  setEnhancedDictationKey: createRegisteredHotkeySetter(
+    "enhancedDictationKey",
+    "enhancedDictation hotkey",
+    () => window.electronAPI?.updateEnhancedDictationHotkey
   ),
 
   setMeetingHotkeyLayoutMode: (mode: "side-panel" | "full-width") => {
@@ -4751,6 +4759,20 @@ export async function initializeSettings(): Promise<void> {
     } catch (err) {
       logger.warn(
         "Failed to sync translation hotkey on startup",
+        { error: (err as Error).message },
+        "settings"
+      );
+    }
+
+    // Sync enhanced dictation hotkey from main process
+    try {
+      const envKey = await window.electronAPI.getEnhancedDictationKey?.();
+      if (envKey !== undefined && envKey !== state.enhancedDictationKey) {
+        createStringSetter("enhancedDictationKey")(envKey);
+      }
+    } catch (err) {
+      logger.warn(
+        "Failed to sync enhanced dictation hotkey on startup",
         { error: (err as Error).message },
         "settings"
       );

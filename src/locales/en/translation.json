@@ -2875,7 +2875,7 @@
         "gnomeHoldReleaseHint": "If recording doesn't stop when you let go, release {{key}} before the other keys.",
         "gnomeHoldSetupTitle": "Recording can stop in any key order",
         "gnomeHoldSetupDescription": "With access to keyboard input devices, recording stops whichever key you release first.",
-        "description": "The key combination that starts and stops voice dictation",
+        "description": "The key combination that starts and stops dictation without AI cleanup",
         "resetToDefault": "Reset to {{hotkey}}",
         "title": "Dictation Hotkey",
         "linuxPttPermissionTitle": "Hold to Speak needs extra setup",
@@ -3083,6 +3083,10 @@
         "policyChanged": "Update policy changed. Check for updates again.",
         "managedBadge": "Managed",
         "stagedBeforePolicy": "An update was staged before this policy applied and may install when the app quits. Contact IT before quitting or restarting."
+      },
+      "enhancedDictationHotkey": {
+        "title": "AI-Enhanced Dictation",
+        "description": "Assign an optional shortcut to dictate and apply your configured AI cleanup model. Tap again to stop and paste."
       },
       "translationHotkey": {
         "title": "Translation Hotkey",

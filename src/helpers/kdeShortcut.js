@@ -450,6 +450,7 @@ class KDEShortcutManager {
       debugLogger.log("[KDEShortcut] Unregistered", { slot: slotName });
     } catch (err) {
       debugLogger.log(`[KDEShortcut] Unregister failed for "${slotName}":`, err.message);
+      return false;
     }
   }
 

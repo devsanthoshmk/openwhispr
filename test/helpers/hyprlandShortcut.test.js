@@ -97,6 +97,7 @@ test("exports every Hyprland D-Bus toggle", async () => {
     manager.callbacks.meeting = () => calls.push("meeting");
     manager.callbacks.voiceAgent = () => calls.push("voiceAgent");
     manager.callbacks.translation = () => calls.push("translation");
+    manager.callbacks.enhancedDictation = () => calls.push("enhancedDictation");
 
     assert.deepEqual(Object.keys(exported.iface.methods).sort(), [
       "Cancel",
@@ -110,6 +111,7 @@ test("exports every Hyprland D-Bus toggle", async () => {
       "StopDictation",
       "Toggle",
       "ToggleDictation",
+      "ToggleEnhancedDictation",
       "ToggleMeeting",
       "ToggleTranslation",
       "ToggleVoiceAgent",
@@ -118,7 +120,14 @@ test("exports every Hyprland D-Bus toggle", async () => {
     exported.methods.ToggleMeeting();
     exported.methods.ToggleVoiceAgent();
     exported.methods.ToggleTranslation();
-    assert.deepEqual(calls, ["dictation", "meeting", "voiceAgent", "translation"]);
+    exported.methods.ToggleEnhancedDictation();
+    assert.deepEqual(calls, [
+      "dictation",
+      "meeting",
+      "voiceAgent",
+      "translation",
+      "enhancedDictation",
+    ]);
   });
 });
 

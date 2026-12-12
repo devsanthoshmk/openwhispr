@@ -835,10 +835,18 @@ const PROXY_TRANSCRIPTION_PROVIDERS = {
   assemblyai: {
     displayName: "AssemblyAI",
     ipc: () => window.electronAPI?.proxyAssemblyAiTranscription,
-    buildPayload: ({ audioBuffer, mimeType, durationSeconds, language, keyterms }) => ({
+    buildPayload: ({
       audioBuffer,
       mimeType,
       durationSeconds,
+      language,
+      keyterms,
+      transcriptionOnly,
+    }) => ({
+      audioBuffer,
+      mimeType,
+      durationSeconds,
+      transcriptionOnly,
       language: language !== "auto" ? language : undefined,
       keyterms: keyterms.length > 0 ? keyterms : undefined,
     }),
@@ -1007,6 +1015,8 @@ class AudioManager {
     this._recordingSpool = null;
     this.voiceAgentRequested = false;
     this.translationRequested = false;
+    // The hotkey that starts a take chooses its cleanup behavior.
+    this.cleanupOverride = undefined;
     this.translationApplied = false;
     this.pendingSelectionEdit = null;
     this.pendingAssistantConversation = null;
@@ -1309,6 +1319,12 @@ class AudioManager {
     // Same for a prefetched selection: bounded to one recording, so a read taken
     // in an earlier app can never be edited in place by this command.
     this.selectionCapturePromise = null;
+  }
+
+  getCleanupSettings() {
+    const settings = getSettings();
+    if (this.cleanupOverride === undefined) return settings;
+    return { ...settings, useCleanupModel: this.cleanupOverride };
   }
 
   setTranslationRequested(requested) {
@@ -3719,7 +3735,7 @@ class AudioManager {
       return false;
     }
 
-    const s = getSettings();
+    const s = this.getCleanupSettings();
     const useReasoning =
       !!s.useCleanupModel || dictationAgentReachable(s) || translationChainReachable(s);
     const now = Date.now();
@@ -3996,7 +4012,7 @@ class AudioManager {
 
     const cleanupModel = getEffectiveCleanupModel();
     const isCloud = isCloudCleanupMode();
-    const settings = getSettings();
+    const settings = this.getCleanupSettings();
     const cleanupProvider = settings.cleanupProvider || "auto";
     const cleanupReachable = !!settings.useCleanupModel && (!!cleanupModel || isCloud);
     const agentName =
@@ -4007,6 +4023,7 @@ class AudioManager {
     // still take the verbatim transcript below.
     const providerCleanedText = typeof cleanedText === "string" ? cleanedText.trim() : "";
     if (
+      this.cleanupOverride === undefined &&
       providerCleanedText &&
       !this.voiceAgentRequested &&
       !this.translationRequested &&
@@ -4333,7 +4350,7 @@ class AudioManager {
     }
 
     const timings = {};
-    const settings = getSettings();
+    const settings = this.getCleanupSettings();
     const isCloudCleanup = isCloudCleanupMode();
     const language = getCloudTranscriptionLanguageHint(this.getEffectiveSttLanguage(settings));
 
@@ -4698,6 +4715,7 @@ class AudioManager {
           sarvamCaptureId: metadata.sarvamCaptureId,
           priorityDictionaryPrompt: this.getWhisperPrompt(apiSettings, priorityDictionary),
           keyterms: limitBatchKeyterms(this.getKeyterms()),
+          transcriptionOnly: this.cleanupOverride !== undefined,
         };
         const proxyPayload = proxySpec.buildPayload(proxyArgs);
         // Managed Azure is enterprise: its failures keep their own shape.
@@ -5880,24 +5898,13 @@ class AudioManager {
         this.cacheMicrophoneDeviceId(),
         withSessionRefresh(async () => {
           const settings = getSettings();
+          // Idle warmup targets the standard transcription-only hotkey.
           warmupSessionOptions = buildStreamingSessionOptions({
             providerName,
             settings,
             language: settings.preferredLanguage,
             keyterms: this.getKeyterms(),
             voiceAgentRequested: this.voiceAgentRequested,
-            // Warmup runs while idle, so the socket is for an ordinary
-            // dictation into the app the last start learned in time (Tone &
-            // Style). With no app known, a start whose cleanup takes a tone
-            // mints no combined cleanup, so neither does warmup.
-            pipelineOptions:
-              this.cleanupTakesTone(settings) && !this.lastToneAppCategory
-                ? undefined
-                : this.getPipelineCleanupOptions(settings, {
-                    voiceAgentRequested: false,
-                    translationRequested: false,
-                    appCategory: this.lastToneAppCategory,
-                  }),
           });
           const res = await provider.warmup(warmupSessionOptions);
           // Throw error to trigger retry if AUTH_EXPIRED
@@ -6515,7 +6522,7 @@ class AudioManager {
       // and a warm one minted for another app is replaced. An app not known by
       // then (a Wayland AT-SPI target takes about a second) gets no combined
       // cleanup: /api/reason cleans up in its tone at stop.
-      const pipelineSettings = getSettings();
+      const pipelineSettings = this.getCleanupSettings();
       if (
         (providerName === HOSTED_STT_PROVIDER || providerName === "gemini") &&
         this.cleanupTakesTone(pipelineSettings) &&
@@ -7373,7 +7380,7 @@ class AudioManager {
       "streaming"
     );
 
-    const stSettings = getSettings();
+    const stSettings = this.getCleanupSettings();
     const meteredByCloud = this._streamingMeteredByCloud;
     const streamingSttProcessingMs = Number.isFinite(pipelineFinal?.asrFinalMs)
       ? Math.round(pipelineFinal.asrFinalMs)
@@ -7982,7 +7989,7 @@ class AudioManager {
   }
 
   shouldShowPreviewCleanupState() {
-    const settings = getSettings();
+    const settings = this.getCleanupSettings();
     return (
       !!settings.useCleanupModel ||
       !!settings.useDictationAgent ||

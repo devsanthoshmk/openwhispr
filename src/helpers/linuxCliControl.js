@@ -10,6 +10,10 @@ const CONTROL_FLAG_MAP = Object.freeze({
   "--cancel-dictation": { action: "cancel-dictation", dbusMethod: "CancelDictation" },
   "--toggle-voice-agent": { action: "toggle-voice-agent", dbusMethod: "ToggleVoiceAgent" },
   "--toggle-translation": { action: "toggle-translation", dbusMethod: "ToggleTranslation" },
+  "--toggle-enhanced-dictation": {
+    action: "toggle-enhanced-dictation",
+    dbusMethod: "ToggleEnhancedDictation",
+  },
   "--toggle-meeting": { action: "toggle-meeting", dbusMethod: "ToggleMeeting" },
 });
 
@@ -43,6 +47,9 @@ function dispatchLinuxControlAction(action, windowManager) {
       return true;
     case "toggle-translation":
       windowManager.sendToggleTranslation();
+      return true;
+    case "toggle-enhanced-dictation":
+      windowManager.sendToggleEnhancedDictation();
       return true;
     case "toggle-meeting":
       void windowManager.startManualMeeting({ activate: false, startSource: "hotkey" });
